@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Probiotic Yogurt Kinetics - Derivative Simulator</title>
+    <!-- Chart.js CDN for animated data visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Tailwind CSS for clean, professional styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans min-h-screen p-4 md:p-8">
+
+    <div class="max-w-5xl mx-auto bg-white shadow-xl rounded-xl overflow-hidden border border-gray-100">
+        <!-- Header -->
+        <div class="bg-teal-700 text-white p-6">
+            <h1 class="text-2xl md:text-3xl font-bold">Probiotic Yogurt Fermentation Simulator</h1>
+            <p class="text-teal-100 text-sm md:text-base mt-1">Application of Calculus Derivatives $f'(x)$ in Food Security & Biotechnology</p>
+        </div>
+
+        <!-- Main Content Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 p-6">
+            
+            <!-- Sidebar: Bioscience Context & Formulas -->
+            <div class="lg:col-span-1 space-y-6">
+                <div class="bg-teal-50 border-l-4 border-teal-600 p-4 rounded shadow-sm">
+                    <h2 class="font-bold text-teal-900 text-lg mb-2">The Bioscience Problem</h2>
+                    <p class="text-sm text-teal-800 leading-relaxed">
+                        In Malaysian food processing facilities, maintaining the perfect viability of probiotics like <em>Lactobacillus</em> is vital for food safety and health claims. 
+                        By analyzing the <strong>derivative $f'(x)$</strong>, food scientists find the exact moment growth peaks so they can halt fermentation before nutrients collapse.
+                    </p>
+                </div>
+
+                <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                    <h3 class="font-semibold text-gray-700 mb-2 text-sm uppercase tracking-wider">Mathematical Functions</h3>
+                    
+                    <div class="mb-4">
+                        <span class="block text-xs font-bold text-gray-500">POPULATION FUNCTION $f(x)$:</span>
+                        <code class="block bg-white p-2 rounded border border-gray-300 my-1 font-mono text-xs text-teal-700">
+                            f(x) = 1000 / (1 + e^(-0.5 * (x - 8)))
+                        </code>
+                        <span class="text-xs text-gray-500 italic">Yields total population in million CFU/mL.</span>
+                    </div>
+
+                    <div>
+                        <span class="block text-xs font-bold text-gray-500">DERIVATIVE $f'(x)$ (Rate of Change):</span>
+                        <code class="block bg-white p-2 rounded border border-gray-300 my-1 font-mono text-xs text-orange-700">
+                            f'(x) = (500 * e^(-0.5 * (x - 8))) / (1 + e^(-0.5 * (x - 8)))^2
+                        </code>
+                        <span class="text-xs text-gray-500 italic">Yields growth velocity in million CFU/mL per hour.</span>
+                    </div>
+                </div>
+
+                <div class="text-xs text-gray-400">
+                    <p class="font-semibold">Data Parameter Baseline:</p>
+                    <p>Based on standards modeled from the <em>Malaysian Journal of Microbiology</em> & <em>International Food Research Journal (UPM)</em> data trends for dairy fermentation kinetics.</p>
+                </div>
+            </div>
+
+            <!-- Graph and Interactive Panel -->
+            <div class="lg:col-span-2 space-y-6">
+                <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+                    <span class="text-xs font-bold text-gray-400 block mb-2 tracking-wider text-center">CLICK ANY DOT ON THE GRAPH TO ANALYZE THE DERIVATIVE</span>
+                    <div class="relative h-80 w-full">
+                        <canvas id="kineticsChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Live Dynamic Output Card -->
+                <div id="analysisCard" class="bg-gradient-to-r from-gray-800 to-gray-900 text-white p-6 rounded-xl shadow-md transform transition-all duration-300">
+                    <h3 class="text-lg font-bold text-teal-400 border-b border-gray-700 pb-2 mb-3">🔬 Real-time Bioprocess Analysis</h3>
+                    <div id="defaultPrompt" class="text-gray-400 italic text-sm py-4 text-center">
+                        Click on any data point along the timeline graph above to calculate the derivative and pull up the bioprocess engineering diagnosis.
+                    </div>
+                    <div id="dataOutput" class="hidden space-y-4">
+                        <div class="grid grid-cols-3 gap-2 text-center">
+                            <div class="bg-gray-800 p-2 rounded border border-gray-700">
+                                <span class="text-xs text-gray-400 block">Time ($x$)</span>
+                                <span id="outTime" class="text-lg font-bold text-white">-</span>
+                            </div>
+                            <div class="bg-gray-800 p-2 rounded border border-gray-700">
+                                <span class="text-xs text-gray-400 block">Density ($f(x)$)</span>
+                                <span id="outDensity" class="text-lg font-bold text-teal-300">-</span>
+                            </div>
+                            <div class="bg-gray-800 p-2 rounded border border-gray-700">
+                                <span class="text-xs text-orange-400 block">Growth Rate ($f'(x)$)</span>
+                                <span id="outDerivative" class="text-lg font-bold text-orange-400">-</span>
+                            </div>
+                        </div>
+                        <div class="bg-gray-800/50 p-3 rounded border border-gray-700">
+                            <span class="text-xs font-bold text-teal-400 uppercase tracking-wide block mb-1">What this means in plain English:</span>
+                            <p id="outLayman" class="text-sm text-gray-200 leading-relaxed">-</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Kinetic Constants
+        const L = 1000;   // Carrying capacity (Million CFU/mL)
+        const k = 0.5;    // Growth rate coefficient
+        const x0 = 8;     // Inflection point hour
+
+        // Generate Dataset points from Hour 0 to 20
+        const timeLabels = [];
+        const populationData = [];
+        const derivativeData = [];
+
+        for (let x = 0; x <= 20; x += 1) {
+            timeLabels.push(x);
+            
+            // Logistic function calculation f(x)
+            const fx = L / (1 + Math.exp(-k * (x - x0)));
+            populationData.push(parseFloat(fx.toFixed(2)));
+
+            // Derivative calculation f'(x)
+            const expTerm = Math.exp(-k * (x - x0));
+            const fPrimeX = (L * k * expTerm) / Math.pow(1 + expTerm, 2);
+            derivativeData.push(parseFloat(fPrimeX.toFixed(2)));
+        }
+
+        // Initialize Chart.js
+        const ctx = document.getElementById('kineticsChart').getContext('2d');
+        const kineticsChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: timeLabels,
+                datasets: [
+                    {
+                        label: 'Probiotic Population f(x) [Million CFU/mL]',
+                        data: populationData,
+                        borderColor: '#0f766e',
+                        backgroundColor: 'rgba(15, 118, 110, 0.1)',
+                        fill: true,
+                        tension: 0.3,
+                        yAxisID: 'y'
+                    },
+                    {
+                        label: "Growth Velocity f'(x) [CFU/mL per Hour]",
+                        data: derivativeData,
+                        borderColor: '#ea580c',
+                        borderDash: [5, 5],
+                        tension: 0.3,
+                        yAxisID: 'y1',
+                        hidden: false
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'top' },
+                    tooltip: { mode: 'index', intersect: false }
+                },
+                scales: {
+                    x: {
+                        title: { display: true, text: 'Fermentation Duration (Hours)', font: { weight: 'bold' } }
+                    },
+                    y: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        title: { display: true, text: 'Total Bio-Density (10⁶ CFU/mL)', font: { weight: 'bold' } },
+                        min: 0,
+                        max: 1100
+                    },
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        title: { display: true, text: 'Hourly Change Rate (10⁶ CFU/mL/hr)', font: { weight: 'bold' } },
+                        min: 0,
+                        max: 150,
+                        grid: { drawOnChartArea: false }
+                    }
+                },
+                // Trigger action when user clicks a data node
+                onClick: (event, activeElements) => {
+                    if (activeElements.length > 0) {
+                        const index = activeElements[0].index;
+                        const selectedHour = timeLabels[index];
+                        const currentPop = populationData[index];
+                        const currentRate = derivativeData[index];
+                        
+                        displayAnalysis(selectedHour, currentPop, currentRate);
+                    }
+                }
+            }
+        });
+
+        // Function to provide Layman translation based on the derivative value
+        function displayAnalysis(hour, pop, rate) {
+            document.getElementById('defaultPrompt').classList.add('hidden');
+            document.getElementById('dataOutput').classList.remove('hidden');
+
+            document.getElementById('outTime').innerText = hour + " hrs";
+            document.getElementById('outDensity').innerText = pop + " M";
+            document.getElementById('outDerivative').innerText = "+" + rate + " M/hr";
+
+            let laymanText = "";
+
+            if (hour <= 3) {
+                laymanText = `**Lag Phase (f'(x) is close to 0):** The bacteria are just waking up and getting used to the Malaysian milk medium. They aren't multiplying quickly yet because the system velocity is minimal.`;
+            } else if (hour > 3 && hour < 8) {
+                laymanText = `**Acceleration Phase (f'(x) is rising rapidly):** Growth is speeding up! Every hour, the rate of new bacteria creation increases. The positive derivative means your fermentation environment is healthy and scaling up efficiently.`;
+            } else if (hour === 8) {
+                laymanText = `**Inflection Point (f'(x) peaks at ${rate} M/hr):** This is the exact moment of maximum growth velocity. The derivative cannot go higher. After this hour, though population increases, the speed of reproduction will start slowing down.`;
+            } else if (hour > 8 && hour <= 13) {
+                laymanText = `**Deceleration Phase (f'(x) is dropping, but positive):** Total population is still growing, but the *rate of growth* is slowing down down because space, lactose sugars, and nutrients are beginning to run tight.`;
+            } else {
+                laymanText = `**Stationary Target Zone (f'(x) drops below 10):** Growth has practically ground to a halt. This is your target window to drop temperatures to preserve yogurt quality; waiting longer risks bacteria dying due to built-up acidity.`;
+            }
+
+            document.getElementById('outLayman').innerHTML = laymanText;
+            
+            // Quick flash animation on card to draw attention
+            const card = document.getElementById('analysisCard');
+            card.className = "bg-gradient-to-r from-teal-950 to-slate-900 text-white p-6 rounded-xl shadow-md transform scale-[1.01] transition-all duration-150";
+            setTimeout(() => {
+                card.className = "bg-gradient-to-r from-gray-800 to-gray-900 text-white p-6 rounded-xl shadow-md transform scale-100 transition-all duration-150";
+            }, 150);
+        }
+    </script>
+</body>
+</html>
